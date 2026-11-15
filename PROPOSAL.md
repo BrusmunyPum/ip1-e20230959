@@ -16,7 +16,7 @@ I4 students apply to multiple internship companies at once and track them across
 
 ### 1.2 Purpose and scope
 
-The app gives each student one private list of their applications, with a clear status workflow, an attached CV, and an advisor's comments and approval. In scope:
+The app gives each student one workspace to manage applications, log active company tasks, record advisor supervision meetings, and submit their final internship report for defense clearance. In scope:
 
 - Account registration and login for two roles: Student and Advisor
 - Create, view, edit and delete internship applications
@@ -24,6 +24,8 @@ The app gives each student one private list of their applications, with a clear 
 - Advisor comments on an application, and advisor approval of an offer
 - Search, filter by status and pagination on the application list
 - CV upload (PDF) on an application
+- Post-approval internship supervision: weekly company work/task logs (`InternshipWorkLog`), `1+` advisor supervision meetings (`SupervisionMeeting`), final report submission, and advisor school-requirement / defense clearance review (`InternshipReport`)
+- Advisor cohort summary dashboard (`Home`) and supervised student list + detail workspace (`Student`)
 
 ### 1.3 Definitions
 
@@ -46,10 +48,10 @@ The system is a standalone web app: a Vue single-page app talks to a NestJS REST
 
 ### 2.1 User roles
 
-| Role    | Who                                       | What they can do                                                                                                   |
-| ------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Student | An I4 student looking for an internship   | Register, log in, manage only their own applications, upload a CV, read advisor comments, accept an approved offer |
-| Advisor | A teacher who follows a group of students | Log in, see the applications of their assigned students, comment, approve an offer                                 |
+| Role    | Who                                       | What they can do                                                                                                                                                     |
+| ------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Student | An I4 student looking for an internship   | Register, log in, manage only their own applications, upload a CV, read/add comments, accept an approved offer, log company tasks & `1+` advisor meetings, submit final report |
+| Advisor | A teacher who follows a group of students | Log in, view cohort summary (`Home`) and assigned students' list/details, comment, approve offers, verify company tasks & meetings, evaluate reports & clear for defense |
 
 Advisor accounts are created by the seed script, not by public registration. Public registration always creates a Student. The seed creates at least one advisor and two students, each linked to an advisor.
 
@@ -74,12 +76,12 @@ Advisor accounts are created by the seed script, not by public registration. Pub
 
 ## 3. Data model
 
-The app has three main entities, **User**, **Application** and **Comment**, linked by four one-to-many relations.
+The core application has three main entities (**User**, **Application**, **Comment**), extended with three post-approval internship tracking entities (**InternshipWorkLog**, **SupervisionMeeting**, **InternshipReport**).
 
 ### 3.1 Relations
 
 - One **Advisor** (User) has many **Students** (User), through `advisorId`
-- One **Student** has many **Applications**
+- One **Student** has many **Applications**, **InternshipWorkLogs**, **SupervisionMeetings**, and one **InternshipReport**
 - One **Application** has many **Comments**
 - One **User** writes many **Comments** (as author)
 
@@ -89,6 +91,9 @@ erDiagram
     USER ||--o{ APPLICATION : "owns"
     APPLICATION ||--o{ COMMENT : "has"
     USER ||--o{ COMMENT : "writes"
+    USER ||--o{ INTERNSHIP_WORK_LOG : "logs"
+    USER ||--o{ SUPERVISION_MEETING : "attends"
+    USER ||--o| INTERNSHIP_REPORT : "submits"
 ```
 
 ### 3.2 Entities
@@ -131,6 +136,71 @@ erDiagram
 | body          | String   | Required, 1–500 characters          |
 | createdAt     | DateTime | Set by the database                 |
 
+#### InternshipWorkLog (Added for M2–M3)
+
+| Field           | Type     | Notes                                                |
+| --------------- | -------- | ---------------------------------------------------- |
+| id              | Int      | Primary key                                          |
+| studentId       | Int      | Owner student (`User`)                               |
+| studentName     | String   | Display helper (derived from `User.fullName`)        |
+| applicationId   | Int?     | Approved `OFFER` / `ACCEPTED` application            |
+| company         | String   | Host company name                                    |
+| weekNumber      | Int      | Internship week number                               |
+| title           | String   | Task or activity title                               |
+| description     | String   | Summary of company work done                         |
+| skills          | String[] | Skills / technologies practiced                      |
+| date            | String   | Activity date (YYYY-MM-DD)                           |
+| status          | String?  | `TODO`, `IN_PROGRESS`, `COMPLETED`                   |
+| hoursWorked     | Int?     | Hours logged for this task                           |
+| deliverableUrl  | String?  | Optional repo / deliverable reference link           |
+| advisorVerified | Boolean? | Checked by advisor (work verification, `BR-8`)       |
+| advisorRemark   | String?  | Optional advisor review note                         |
+
+#### SupervisionMeeting (Added for M2–M3)
+
+| Field           | Type    | Notes                                         |
+| --------------- | ------- | --------------------------------------------- |
+| id              | Int     | Primary key                                   |
+| studentId       | Int     | Student attending the meeting                 |
+| studentName     | String  | Display helper (derived from student `User`)  |
+| advisorId       | Int     | Assigned faculty advisor                      |
+| advisorName     | String  | Display helper (derived from advisor `User`)  |
+| applicationId   | Int?    | Active internship application                 |
+| meetingNumber   | Int     | Sequential check-in number (`>= 1`)           |
+| date            | String  | Meeting date (YYYY-MM-DD)                     |
+| topic           | String  | Progress / review agenda                      |
+| notes           | String  | Discussion and action items                   |
+| status          | String  | `SCHEDULED`, `COMPLETED`                      |
+| advisorFeedback | String? | Optional advisor guidance after meeting       |
+| locationOrLink  | String? | Optional room or meeting URL                  |
+| actionItems     | String? | Follow-up tasks agreed during check-in        |
+
+#### InternshipReport (Added for M2–M3)
+
+| Field                   | Type      | Notes                                                                                       |
+| ----------------------- | --------- | ------------------------------------------------------------------------------------------- |
+| id                      | Int       | Primary key                                                                                 |
+| studentId               | Int       | Submitting student                                                                          |
+| studentName             | String    | Display helper (derived from student `User`)                                                |
+| advisorId               | Int       | Reviewing faculty advisor                                                                   |
+| advisorName             | String    | Display helper (derived from advisor `User`)                                                |
+| applicationId           | Int?      | Active internship application                                                               |
+| company                 | String    | Host company name                                                                           |
+| position                | String    | Internship role                                                                             |
+| reportTitle             | String    | Final internship report title                                                               |
+| reportPdfName           | String    | Uploaded report PDF filename                                                                |
+| executiveSummary        | String    | Brief summary of internship outcomes                                                        |
+| submittedAt             | String    | Submission timestamp                                                                        |
+| defenseStatus           | String    | `NOT_SUBMITTED`, `UNDER_REVIEW`, `CLEARED_FOR_DEFENSE`, `NEEDS_REVISION`                    |
+| defenseDate             | String?   | Scheduled ITC defense date                                                                  |
+| advisorGrade            | String?   | `PASS`, `EXCELLENT`, `REVISION_NEEDED`, or `null`                                           |
+| advisorComments         | String?   | Advisor clearance / revision feedback                                                       |
+| reviewedAt              | String?   | Timestamp when advisor recorded evaluation                                                  |
+| totalHoursCompleted     | Int?      | Reported total internship hours                                                             |
+| schoolRequirementChecks | Object?   | School checklist (`minHoursMet`, `companyEvalSigned`, `meetingsCompleted`, `reportFormatted`) |
+| juryRoom                | String?   | Scheduled defense jury room                                                                 |
+| juryCommittee           | String?   | Jury members assigned to defense                                                            |
+
 ### 3.3 Status workflow
 
 An application only moves forward. A student can reject it at any active stage, but can only accept an offer after their advisor approves it.
@@ -153,7 +223,7 @@ Approval is not a status. It is stored on the application (`approvedById`, `appr
 
 ## 4. Functional requirements
 
-The app is defined by 10 user stories: 7 for students, 3 for advisors. Each acceptance criterion will become one automated test (Check 6).
+The core MVP is defined by 10 user stories (7 for students, 3 for advisors), extended with 4 post-approval supervision and defense stories (`US-11` to `US-14`). Each core acceptance criterion will become one automated test (Check 6).
 
 ### Student stories
 
@@ -232,10 +302,24 @@ As an advisor, I want to approve a student's offer, so that they accept only sui
 - Approving records my name and the date on the application
 - A student calling the approve endpoint gets 403
 
+### Post-approval supervision & defense stories
+
+**US-11 · Track weekly company tasks**
+As a student or advisor, I want to record and verify weekly company tasks during an active internship, so that work deliverables match school requirements.
+
+**US-12 · Record supervision meetings (1+ required)**
+As a student or advisor, I want to log one or more supervision meetings during the internship, so that progress is reviewed regularly before defense.
+
+**US-13 · Submit final internship report**
+As a student, I want to submit my final report and inspect my defense readiness checklist, so that I know when I am cleared to defend.
+
+**US-14 · Monitor cohort & clear for defense**
+As an advisor, I want a home cohort overview, a supervised students roster/detail view, and a report evaluation gate, so that I can verify school requirements and issue defense clearance.
+
 ### 4.1 MVP Scope
 
 - **Must have:** US-01, US-02, US-03, US-05, US-07, US-08, US-09, US-10
-- **Nice to have:** US-04 (Search, filter and pagination), US-06 (CV upload)
+- **Nice to have / Extended supervision:** US-04 (Search, filter and pagination), US-06 (CV upload), US-11..US-14 (Tasks, Meetings, Final Report & Defense Review)
 
 ## 5. Business rules and permissions
 
@@ -252,6 +336,8 @@ Every rule below is checked on the backend; the frontend only hides buttons to m
 | BR-5 | Date applied cannot be in the future                                                                                                           | 400 "Date applied cannot be in the future"                        |
 | BR-6 | CV must be a PDF of 2 MB or less                                                                                                               | 400 "Only PDF files are allowed" / "File must be 2 MB or smaller" |
 | BR-7 | A user can only read applications they own (student) or follow (advisor)                                                                       | 404 "Application not found"                                       |
+| BR-8 | Active interns log weekly company tasks and complete 1 or more advisor supervision meetings                                                    | UI & report defense readiness validation                          |
+| BR-9 | Final internship report PDF and school requirement checks require advisor clearance before defense                                             | Defense status remains pending/revision until advisor clears      |
 
 ### 5.2 Guard table
 
@@ -272,7 +358,7 @@ Every rule below is checked on the backend; the frontend only hides buttons to m
 
 ## 6. API overview
 
-The NestJS API exposes 13 REST endpoints in three modules. The full contract, with request bodies, goes in `docs/API.md` at Check 3. All endpoints except register and login need `Authorization: Bearer <token>`.
+The core NestJS API exposes 13 REST endpoints in three modules (`auth`, `applications`, `comments`). For the post-approval supervision and defense workflow, M2–M3 will also add REST endpoints for `/work-logs`, `/meetings`, and `/reports`. The full contract, with request bodies, goes in `docs/API.md` at Check 3. All endpoints except register and login need `Authorization: Bearer <token>`.
 
 | Method | Path                                | Purpose                                       | Success | Errors             |
 | ------ | ----------------------------------- | --------------------------------------------- | ------- | ------------------ |
@@ -314,26 +400,33 @@ Beyond the features, the app must be secure, clear to use, tested and easy to ru
 
 ## 8. Screens and milestone plan
 
-The app has 8 main screens, built over 7 score checks from week 4 to week 16.
+The app has 15 mapped views organized under Student (`Application`, `Report`, `Profile`) and Advisor (`Home`, `Application`, `Student`, `Report`, `Profile`) sidebar workspaces.
 
 ### 8.1 Main screens (wireframes in `docs/wireframes/`)
 
-| Screen                  | Route                                     | Role             | Main content                                                     |
-| ----------------------- | ----------------------------------------- | ---------------- | ---------------------------------------------------------------- |
-| Login                   | /login                                    | All              | Email, password, link to register                                |
-| Register                | /register                                 | Public           | Full name, email, password                                       |
-| My applications         | /applications                             | Student          | Search box, status filter, table, pagination, "Add" button       |
-| Application detail      | /applications/:id                         | Student, Advisor | Details, status, CV download, comments, Approve / Accept buttons |
-| Add or edit application | /applications/new, /applications/:id/edit | Student          | Form with validation messages, CV upload                         |
-| Students' applications  | /advisor/applications                     | Advisor          | Same list with a student name column                             |
-| Profile                 | /profile                                  | All              | Name, email, role, assigned advisor                              |
-| Not found               | `/:pathMatch(.*)*`                        | All              | 404 page with a link home                                        |
+| Screen                     | Route                                       | Role             | Main content                                                     |
+| -------------------------- | ------------------------------------------- | ---------------- | ---------------------------------------------------------------- |
+| Login                      | `/login`                                    | All              | Email, password, quick demo buttons, link to register            |
+| Register                   | `/register`                                 | Public           | Full name, email, password                                       |
+| My applications            | `/applications`                             | Student          | Journey steps, KPIs, search, status filter, table, pagination    |
+| Application detail         | `/applications/:id`                         | Student, Advisor | Details, stepper, CV download, comments, actions, task/meet link |
+| Add or edit application    | `/applications/new`, `/applications/:id/edit` | Student        | Form with validation messages, CV upload                         |
+| Partner company directory  | `/companies`                                | Student          | Static mock helper directory pre-filling company on new form     |
+| Student report & defense   | `/reports`                                  | Student          | Work logs, 1+ advisor meetings, defense check, report submission |
+| Advisor home summary       | `/advisor/home` (`/advisor/dashboard`)      | Advisor          | Cohort KPIs, pending offer shortcut, summary charts, activity    |
+| Students' applications     | `/advisor/applications`                     | Advisor          | Cohort applications, student chips, offer approval alert         |
+| Pending offer approvals    | `/advisor/approvals`                        | Advisor          | Focused queue of student offers pending advisor approval         |
+| Supervised students roster | `/advisor/students`                         | Advisor          | Student list/cards overview (tasks, meetings, defense status)    |
+| Supervised student detail  | `/advisor/students/:id`                     | Advisor          | Per-student tabs: Applications, Tasks, Meetings, Report & Defense |
+| Advisor report & defense   | `/advisor/reports`                          | Advisor          | Final report PDF, school checklist, Clear for Defense / Revise   |
+| Profile                    | `/profile`                                  | All              | User credentials, quota/cohort stats, supervision summary/rules  |
+| Not found                  | `/:pathMatch(.*)*`                          | All              | 404 page with a link back to dashboard                           |
 
 ### 8.2 Milestone plan
 
 | Check | Week | What I deliver                                                                                                                  |
 | ----- | ---- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 1     | 4    | `SPEC.md` with the 10 stories above, wireframes, Vue app runs with static screens, first `AI_LOG.md` and `DECISIONS.md` entries |
+| 1     | 4    | `SPEC.md` with the 14 stories (`US-01`–`US-14`), wireframes, Vue app runs with 15 static/mock screens, `AI_LOG.md` and `DECISIONS.md` |
 | 2     | 6    | Vue Router (list, detail `/applications/:id`, 404), Pinia stores with mock data, add-application form with validation           |
 | 3     | 8    | `docs/API.md`, NestJS modules for applications and comments with in-memory data, DTO validation, `requests.http`                |
 | 4     | 10   | Prisma schema and migrations, seed data, Vue calls the real API through `src/api/`, readable error messages                     |
@@ -345,14 +438,11 @@ The app has 8 main screens, built over 7 score checks from week 4 to week 16.
 
 To keep the project small enough to explain line by line, these are not part of this semester's work:
 
-- Email or push notifications (for example when an advisor comments)
+- Real email or push notifications (notifications in the header are in-app only)
 - An admin role or a screen to manage advisors; advisors come from the seed data
-- A separate Company entity or a company directory
-- Interview scheduling or calendar integration
-- Charts or statistics dashboards
-- Importing jobs from external job boards
-
-If all 10 stories are done before Check 7, the first extra would be a small advisor summary: the count of each student's applications per status.
+- A database-managed Company CRUD entity (the Partner Companies directory at `/companies` is a static helper catalog, and `company` remains a string on `Application`)
+- External calendar sync or automated video-call scheduling
+- Importing jobs from external job boards or automated PDF parsing/grading
 
 ## 10. Stretch feature
 
