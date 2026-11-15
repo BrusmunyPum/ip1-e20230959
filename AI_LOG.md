@@ -27,3 +27,10 @@ Asked: organize clean git history for Milestone M0 and M1 following Project Guid
 Kept: separated M0 (proposal only) from M1 (frontend prototype); updated MILESTONES.md answering M1 explain question on Pinia store vs component state; updated README with frontend setup instructions; created tags m0 and m1
 Rejected: did not merge backend code prematurely to keep progression authentic to week 5 lectures
 Checked by: verified npm run build passes with zero TypeScript errors; checked all 8 screens in frontend
+
+## 2026-11-16 · M1 supervision extension, file recovery, and B&W skeleton wireframes
+Tool: Antigravity
+Asked: align M1 frontend with role-based workspaces, restore removed supervision/defense frontend files, update simple B&W Balsamiq-style PNG wireframes, and sync proposal/spec/milestone docs without starting backend early
+Kept: restored deleted frontend views/stores/charts (`AdvisorDashboardView`, `AdvisorStudentsView`, `AdvisorReportView`, `OfferApprovalsView`, `CompanyDirectoryView`, `StudentReportView`, `internship` store, `companies` mock, `echarts` components), kept single-header + sidebar layout without a sidebar Quick Role Switch widget, regenerated 15 simple B&W skeleton PNG wireframes in `docs/wireframes/`, updated the 6-entity ER diagram (`docs/diagrams/er-diagram.png`), and aligned `PROPOSAL.md`, `SPEC.md`, `MILESTONES.md`, `DECISIONS.md`, and `README.md`
+Rejected: left unrouted `StudentDashboardView.vue` out; did not start NestJS/Prisma/Docker code in M1; avoided color/high-detail mockups in wireframes
+Checked by: verified `npm run lint` and `npm run build` (`vue-tsc --build` + `vite build`) pass with zero errors and visually inspected the generated PNG wireframes

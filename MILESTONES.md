@@ -29,18 +29,18 @@ I cut the **Company Directory Management** story and **Automated Email / Push No
 ## M1 Frontend Prototype (Week 5)
 
 ### Checklist
-- [x] Wireframes (photo or tool) of the main screens in `docs/wireframes/`
-- [x] Vue 3 + TypeScript app created with Vite; strict mode on; ESLint passes
-- [x] At least 4 routes / views, including a detail page with route parameters (`/applications/:id`)
-- [x] At least one form with client-side validation (`ApplicationFormView.vue`)
-- [x] A service layer calling mock JSON data; loading, empty and error states visible
-- [x] All 8 core screens navigable via prototype preview bar
+- [x] Wireframes (low-fi B&W Balsamiq skeleton PNGs) of the main screens in `docs/wireframes/` (`01`–`15`)
+- [x] Vue 3 + TypeScript app created with Vite; strict mode on (`@vue/tsconfig`); ESLint passes (`npm run lint`)
+- [x] Role-based Vue Router routes (`15` views + redirects), including param detail pages (`/applications/:id`, `/advisor/students/:id`)
+- [x] Client-side form validation (`LoginView.vue`, `RegisterView.vue`, `ApplicationFormView.vue`, `StudentReportView.vue`)
+- [x] Pinia stores (`auth`, `applications`, `internship`) and a mock API service layer (`src/api/`, `src/mocks/`); loading, empty, and error states visible
+- [x] Student (`Application`, `Report`, `Profile`) and Advisor (`Home`, `Application`, `Student`, `Report`, `Profile`) workspaces navigable via sidebar + single BMS header
 
 ### Explain your design
 **Question:** What state lives in the store and what stays inside a component? Why?  
 **Answer:**  
-- **Store state (Pinia):** Global application state that is shared across multiple views or needs to persist during navigation. This includes the authentication session (`auth` store with the current user, token, role), and domain data collections (`application` store) so multiple views can access the same cached dataset without duplicate network requests or losing filters when navigating between list and detail screens.
-- **Component local state:** Transient UI state strictly scoped to a single component that resets when unmounted. This includes form input bindings (`v-model`), field-level validation errors (e.g., "Company is required"), dropdown toggle flags, tab selections, button loading spinners, and modal dialog visibility. Keeping UI-specific state inside the component avoids polluting the global store and maintains component reusability.
+- **Store state (Pinia):** Global application state shared across multiple views or kept during navigation. This covers the auth session (`auth` store: current user, role, token), application records/filters (`applications` store: list items, stats, selected detail, assigned students), and post-approval internship lifecycle records (`internship` store: company work logs, `1+` supervision meetings, and final report/defense statuses). Keeping shared domain collections in Pinia lets Student and Advisor views read consistent state without duplicate fetches.
+- **Component local state:** Transient UI state strictly scoped to one view and reset on unmount. This includes form input bindings (`v-model`), field validation error refs (`companyError`, `positionError`), tab/view-mode toggles (table vs cards, report tabs), modal open flags, inline edit drafts, and sidebar/dropdown open states. Keeping view-local state in components keeps stores focused on domain data.
 
 ---
 
