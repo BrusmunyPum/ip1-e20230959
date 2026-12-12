@@ -3,7 +3,7 @@
 Students record their internship applications; advisors follow them, comment and approve offers.  
 Individual project for Internet Programming I (I4-GIC-B, ITC, 2026–2027) by PUM BRUSMUNY (e20230959).
 
-Current state: **Milestone M1 (Complete)**: Interactive frontend prototype (Vue 3 + TypeScript, Vue Router, Pinia, ESLint, mock API service layer, sidebar + single-header layout, low-fi B&W wireframes).
+Current state: **Milestone M2 (Complete)**: NestJS API with in-memory data for users, applications and comments, validation and a consistent error format (on top of the M1 Vue prototype).
 
 ## Users
 
@@ -41,6 +41,20 @@ Demo accounts (password `password123`):
 - Student 1: `brusmuny@itc.edu.kh`
 - Student 2: `dara@itc.edu.kh`
 
+## Run the backend API (M2)
+
+Requires Node.js 22+.
+
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run start:dev   # http://localhost:3000
+npm run test:e2e    # HTTP tests with Supertest
+```
+
+Data is kept in memory (restart to reset); PostgreSQL + Prisma come in M3. Until login exists, send an `X-User-Id` header (1 advisor, 2 and 3 students). See `docs/api.md` and `backend/requests.http`.
+
 ## Project Structure
 
 | Path               | Purpose                                          |
@@ -50,6 +64,8 @@ Demo accounts (password `password123`):
 | `docs/SPEC.md`     | Functional requirements and guard table          |
 | `docs/wireframes/` | Low-fidelity B&W Balsamiq-style screen wireframes |
 | `docs/diagrams/`   | Entity relationship diagram and status workflow  |
+| `docs/api.md`      | API contract (M2)                                |
 | `frontend/`        | Vue 3 + Vite + TypeScript application            |
+| `backend/`         | NestJS API, in-memory data (M2)                  |
 | `AI_LOG.md`        | AI tool usage transparency log                   |
 | `DECISIONS.md`     | Architecture and design decisions log            |

@@ -34,3 +34,17 @@ Asked: align M1 frontend with role-based workspaces, restore removed supervision
 Kept: restored deleted frontend views/stores/charts (`AdvisorDashboardView`, `AdvisorStudentsView`, `AdvisorReportView`, `OfferApprovalsView`, `CompanyDirectoryView`, `StudentReportView`, `internship` store, `companies` mock, `echarts` components), kept single-header + sidebar layout without a sidebar Quick Role Switch widget, regenerated 15 simple B&W skeleton PNG wireframes in `docs/wireframes/`, updated the 6-entity ER diagram (`docs/diagrams/er-diagram.png`), and aligned `PROPOSAL.md`, `SPEC.md`, `MILESTONES.md`, `DECISIONS.md`, and `README.md`
 Rejected: left unrouted `StudentDashboardView.vue` out; did not start NestJS/Prisma/Docker code in M1; avoided color/high-detail mockups in wireframes
 Checked by: verified `npm run lint` and `npm run build` (`vue-tsc --build` + `vite build`) pass with zero errors and visually inspected the generated PNG wireframes
+
+## 2026-12-12 · M2 backend: NestJS API with in-memory data
+Tool: Claude Code (Claude Sonnet 5.5)
+Asked: continue the project to M2: API contract, NestJS modules, CRUD on 3 entities, validation, consistent error JSON; for tonight's submission, without the database connection
+Kept: `backend/` with `users`, `applications` and `comments` modules (controller, service, DTOs); global `ValidationPipe` + `HttpErrorFilter` error JSON; the `X-User-Id` header guard as a stand-in until JWT in M3; bcrypt hashing for registered users; 15 e2e tests; `docs/api.md`, `requests.http`, M2 answer in MILESTONES.md; the Prisma/PostgreSQL version was kept on a separate local branch for M3
+Rejected: did not include Prisma, migrations, seed script or Docker in the M2 submission (left unchecked in MILESTONES.md); did not build work logs, meetings, reports or auth yet
+Checked by: ran build, lint and the e2e suite (15 passing); read the diffs of the service rules (max 5 active, forward-only status, approve then accept, 404 for other people's records) and traced one request from controller to service. Not yet checked: starting the server by hand and calling it from requests.http
+
+## 2026-12-12 · Compare API with the frontend flows
+Tool: Claude Code (Claude Sonnet 5.5)
+Asked: check that the API covers every flow the Vue app uses
+Kept: fixes for four mismatches (empty `status`/`search`/`studentId` query values returned 400; `GET /applications/:id` now embeds `comments[]`; list items have `commentsCount` and a page past the end returns the last page; advisors get `assignedStudents`)
+Rejected: did not add `allItems` to the list response (BACKEND_DESIGN.md plans to remove it); did not build the frontend's login, CV upload, work log, meeting and report calls yet
+Checked by: e2e test for the frontend-shaped requests; compared against `frontend/src/api/applications.api.ts` and `frontend/src/types/models.ts`

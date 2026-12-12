@@ -16,3 +16,9 @@
 - 2026-11-16: Replaced the old top nav bar and preview switcher with a role-based sidebar (`AppSidebar.vue`) and single top BMS-style header (`AppHeader.vue`), separating Student (`Application`, `Report`, `Profile`) and Advisor (`Home`, `Application`, `Student`, `Report`, `Profile`) workspaces
 - 2026-11-16: Extended M1 scope to include post-approval company task logs (`InternshipWorkLog`), `1+` advisor supervision meetings (`SupervisionMeeting`), and school defense report evaluation (`InternshipReport`), and regenerated low-fidelity black-and-white Balsamiq-style wireframes for all 15 screens in `docs/wireframes/`
 - 2026-11-16: Removed the sidebar Quick Role Switch widget from the UI, wireframes, and docs so users switch accounts cleanly through authentication (`/login`) rather than switching roles mid-session
+- 2026-12-12: M2 backend lives in `backend/` (NestJS 12, Vitest + Supertest, same setup as the week 6 lab). Data is kept in memory in the services; PostgreSQL + Prisma is deliberately left for M3 and developed on its own branch
+- 2026-12-12: CRUD covers three entities (users, applications, comments), so the API already has the shape the database will need
+- 2026-12-12: Until JWT login (M3), the caller identifies with an `X-User-Id` header checked by a guard, so ownership and role rules (404 for other people's records, 403 for wrong role) are already real and testable
+- 2026-12-12: `GET /applications/:id` embeds `comments[]` (what the frontend expects). The comments store has no dependency on applications, and the comment routes are registered in `ApplicationsModule`, so the two modules never import each other in a cycle
+- 2026-12-12: Deleting a user removes their applications and comments through an `onRemoved` hook on `UsersService`, mimicking the foreign-key cascade the database will give in M3
+- 2026-12-12: `appliedAt` is a `YYYY-MM-DD` string compared against today in `Asia/Phnom_Penh` (BR-5), avoiding UTC off-by-one errors

@@ -47,17 +47,16 @@ I cut the **Company Directory Management** story and **Automated Email / Push No
 ## M2 Backend API (Week 7)
 
 ### Checklist
-- [ ] API contract (Appendix B) and ERD in `docs/`
-- [ ] NestJS API with one module per resource (controller, service, DTOs)
-- [ ] In-memory data; CRUD working for at least one resource
-- [ ] Input validation with class-validator: 400 with a clear message on invalid body
-- [ ] Consistent error responses (Appendix B)
+- [x] API contract (Appendix B) and ERD in `docs/` (`docs/api.md`, `docs/diagrams/er-diagram.png`)
+- [x] NestJS API with one module per resource (controller, service, DTOs): `users`, `applications`, `comments` (`backend/src/`)
+- [ ] Prisma schema, migrations and a seed script; PostgreSQL runs in Docker (not in this submission: data is in memory in the services; database work is the next step, M3)
+- [x] CRUD endpoints for 3 entities (`/users`, `/applications`, `/applications/:id/comments`), with server-side validation
+- [x] Correct status codes (200, 201, 204, 400, 404, plus 401, 403, 409) and consistent error JSON (`HttpErrorFilter`)
 
 ### Explain your design
-**Question:** How do you validate that an incoming request is correct before passing it to the service?  
-**Answer:** *(To be answered at M2)*
-
----
+**Question:** Why did you choose this relation (1-N or N-N) between two of your entities?  
+**Answer:**  
+I chose **1-N between `User` (student) and `Application`**. A student can apply to many companies, but each application records one student's attempt at one position, so it belongs to exactly one student. That gives a single `studentId` on `Application`, which is also what makes the ownership rule simple: `studentId === me` for a student, and "the application's student has `advisorId === me`" for an advisor. It is not N-N because a student does not share an application with other students, so no join table is needed. The same reasoning gives the other 1-N links: one `Application` has many `Comment`s (deleting an application removes its comments), and one advisor `User` has many student `User`s through `advisorId`. Approval is a nullable second link from `Application` to the advisor (`approvedById`) instead of a status, so the status list stays a simple forward line.
 
 ## M3 Full-stack Integration (Week 10)
 
