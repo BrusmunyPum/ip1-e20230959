@@ -1,0 +1,121 @@
+# VS Code "REST Client" extension: click "Send Request".
+# Start the API: cd backend; npm install; npm run start:dev   (data is in memory: restart to reset)
+@api = http://localhost:3000
+# 1 advisor, 2 and 3 students of advisor 1, 4 other advisor, 5 student of advisor 4
+@student = 2
+@advisor = 1
+
+### List my applications (student)
+GET {{api}}/applications?status=OFFER&page=1&pageSize=10
+X-User-Id: {{student}}
+
+### Advisor: offers waiting for approval
+GET {{api}}/applications?pendingApproval=true
+X-User-Id: {{advisor}}
+
+### One application
+GET {{api}}/applications/1
+X-User-Id: {{student}}
+
+### Create
+POST {{api}}/applications
+X-User-Id: {{student}}
+Content-Type: application/json
+
+{ "company": "Pitch Co", "position": "Vue Intern", "appliedAt": "2026-12-01", "notes": "Referred by a friend" }
+
+### Invalid: expect 400 with fieldErrors
+POST {{api}}/applications
+X-User-Id: {{student}}
+Content-Type: application/json
+
+{ "company": "X", "appliedAt": "yesterday", "extra": true }
+
+### Move forward one step
+PATCH {{api}}/applications/1
+X-User-Id: {{student}}
+Content-Type: application/json
+
+{ "status": "OFFER" }
+
+### Skipping a step: expect 400
+PATCH {{api}}/applications/4
+X-User-Id: 3
+Content-Type: application/json
+
+{ "status": "OFFER" }
+
+### Accept before approval: expect 403
+POST {{api}}/applications/2/accept
+X-User-Id: {{student}}
+
+### Advisor approves the offer
+POST {{api}}/applications/2/approve
+X-User-Id: {{advisor}}
+
+### Student accepts
+POST {{api}}/applications/2/accept
+X-User-Id: {{student}}
+
+### Someone else's application: expect 404
+GET {{api}}/applications/4
+X-User-Id: {{student}}
+
+### Delete (204)
+DELETE {{api}}/applications/1
+X-User-Id: {{student}}
+
+### Comments
+POST {{api}}/applications/1/comments
+X-User-Id: {{advisor}}
+Content-Type: application/json
+
+{ "body": "Prepare a short demo of your project." }
+
+###
+GET {{api}}/applications/1/comments
+X-User-Id: {{student}}
+
+### Edit my comment (only the author may): advisor wrote comment 1, so student gets 403
+PATCH {{api}}/applications/1/comments/1
+X-User-Id: {{student}}
+Content-Type: application/json
+
+{ "body": "Edited" }
+
+### Delete my comment (204)
+DELETE {{api}}/applications/1/comments/1
+X-User-Id: {{advisor}}
+
+### Register a student (201); password is hashed, never returned
+POST {{api}}/users
+Content-Type: application/json
+
+{ "fullName": "New Student", "email": "new.student@itc.edu.kh", "password": "longenough1" }
+
+### Invalid user: expect 400
+POST {{api}}/users
+Content-Type: application/json
+
+{ "fullName": "A", "email": "nope", "password": "short", "role": "ADVISOR" }
+
+### Duplicate email: expect 409
+POST {{api}}/users
+Content-Type: application/json
+
+{ "fullName": "Dup Dara", "email": "dara@itc.edu.kh", "password": "longenough1" }
+
+### My profile
+GET {{api}}/users/2
+X-User-Id: {{student}}
+
+### Rename myself
+PATCH {{api}}/users/2
+X-User-Id: {{student}}
+Content-Type: application/json
+
+{ "fullName": "PUM Brusmuny" }
+
+### Another student's profile: expect 404
+GET {{api}}/users/3
+X-User-Id: {{student}}
